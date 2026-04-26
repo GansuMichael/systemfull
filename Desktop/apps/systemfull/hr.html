@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HR System</title>
+<link rel="icon" href="gansu-logo.png">
+<style>
+body{margin:0;font-family:Arial,sans-serif;background:#f5f5f5;}
+header{background:#5a2b8a;color:white;padding:10px 20px;display:flex;align-items:center;justify-content:space-between;}
+header img{height:40px;}
+nav{background:#4b1f6b;color:white;width:220px;height:100vh;position:fixed;top:0;left:0;padding-top:60px;display:flex;flex-direction:column;}
+nav button{padding:10px;border:none;background:none;color:white;text-align:left;cursor:pointer;width:100%;}
+nav button:hover{background:#3a1650;}
+main{margin-left:220px;padding:20px;}
+table{width:100%;border-collapse:collapse;margin-top:10px;}
+th,td{border:1px solid #ccc;padding:6px;text-align:left;}
+th{background:#4b1f6b;color:white;}
+input,select{width:100%;padding:5px;border:1px solid #ccc;border-radius:5px;}
+button.action{background:#5a2b8a;color:white;border:none;border-radius:6px;padding:6px 12px;margin:3px;cursor:pointer;}
+button.action:hover{background:#3a1d5f;}
+</style>
+</head>
+<body>
+
+<header>
+  <img src="gansu-logo.png" alt="Logo">
+  <h1>HR System</h1>
+</header>
+
+<nav>
+  <button onclick="window.location.href='dashboard.html'">Dashboard</button>
+  <button onclick="window.location.href='production.html'">Production</button>
+  <button onclick="window.location.href='sales.html'">Sales</button>
+  <button onclick="window.location.href='finance.html'">Finance</button>
+  <button onclick="window.location.href='hr.html'">HR</button>
+  <button onclick="window.location.href='crs.html'">CRM</button>
+  <button onclick="window.location.href='mis.html'">MIS</button>
+</nav>
+
+<main>
+  <div class="section">
+    <h2>HR Table</h2>
+    <table id="tbl_hr">
+      <thead>
+        <tr>
+          <th>Date</th><th>Employee</th><th>Activity</th><th>Status</th><th>Staff</th><th>Actions</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+    <div class="controls">
+      <button class="action" onclick="addRow('hr')">Add Row</button>
+      <button class="action" onclick="saveData('hr')">Save</button>
+      <button class="action" onclick="uploadFile('hr')">Upload CSV</button>
+      <button class="action" onclick="downloadCSV('hr')">Download CSV</button>
+      <button class="action" onclick="resetTable('hr')">Reset</button>
+    </div>
+  </div>
+</main>
+
+<script>
+const LS_KEY='gansu_dashboard_data';
+let data=JSON.parse(localStorage.getItem(LS_KEY)||'{"production":[],"sales":[],"finance":[],"hr":[],"crs":[],"mis":[],"notifications":[]}');
+
+function addRow(sysKey){
+  const tbody=document.querySelector(`#tbl_${sysKey} tbody`);
+  const tr=document.createElement('tr');
+  const cols=['date','employee','activity','status','staff'];
+  cols.forEach(c=>{
+    const td=document.createElement('td');
+    if(c==='status') td.innerHTML='<input type="checkbox">';
+    else if(c==='staff') td.innerHTML='<select><option>HR Officer</option><option>Department Head</option><option>General Secretary</option></select>';
+    else td.innerHTML=`<input type="${c==='date'?'date':'text'}">`;
+    tr.appendChild(td);
+  });
+  const tdAction=document.createElement('td'); tdAction.innerHTML='<button onclick="removeRow(this)">🗑</button>'; tr.appendChild(tdAction);
+  tbody.appendChild(tr);
+}
+
+function removeRow(btn){ btn.closest('tr').remove(); }
+
+function saveData(sysKey){
+  const rows=[];
+  document.querySelectorAll(`#tbl_${sysKey} tbody tr`).forEach(tr=>{
+    const row=[];
+    tr.querySelectorAll('td').forEach(td=>{
+      const input=td.querySelector('input,select');
+      row.push(input?input.type==='checkbox'?input.checked:input.value:'');
+    });
+    rows.push(row);
+  });
+  data[sysKey]=rows;
+  localStorage.setItem(LS_KEY,JSON.stringify(data));
+  alert('Saved!');
+}
+
+function uploadFile(sysKey){
+  const input=document.createElement('input'); input.type='file'; input.accept='.csv';
+  input.onchange=e=>{
+    const file=e.target.files[0];
+    const reader=new FileReader();
+    reader.onload=function(evt){
+      const lines=evt.target.result.split('\n');
+      lines.forEach(line=>{
+        const cols=line.split(',');
+        if(cols.length<5) return;
+        const tbody=document.querySelector(`#tbl_${sysKey} tbody`);
+        const tr=document.createElement('tr');
+        cols.forEach(c=>{
+          const td=document.createElement('td'); td.innerHTML=`<input type="text" value="${c.trim()}">`; tr.appendChild(td);
+        });
+        const tdAction=document.createElement('td'); tdAction.innerHTML='<button onclick="removeRow(this)">🗑</button>'; tr.appendChild(tdAction);
+        tbody.appendChild(tr);
+      });
+    };
+    reader.readAsText(file);
+  };
+  input.click();
+}
+
+function downloadCSV(sysKey){
+  let csv='';
+  document.querySelectorAll(`#tbl_${sysKey} tbody tr`).forEach(tr=>{
+    const row=[];
+    tr.querySelectorAll('td').forEach(td=>{
+      const input=td.querySelector('input,select');
+      row.push(input?input.type==='checkbox'?input.checked:input.value:'');
+    });
+    csv+=row.join(',')+'\n';
+  });
+  const a=document.createElement('a'); a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv); a.download=`${sysKey}.csv`; a.click();
+}
+
+function resetTable(sysKey){ if(confirm('Reset table?')) document.querySelector(`#tbl_${sysKey} tbody`).innerHTML=''; }
+
+function loadTable(sysKey){
+  const rows=data[sysKey]||[];
+  rows.forEach(r=>{
+    const tbody=document.querySelector(`#tbl_${sysKey} tbody`);
+    const tr=document.createElement('tr');
+    r.forEach((v,i)=>{
+      const td=document.createElement('td');
+      if(i===3) td.innerHTML=`<input type="checkbox" ${v?'checked':''}>`;
+      else if(i===4) td.innerHTML=`<select><option ${v==='HR Officer'?'selected':''}>HR Officer</option><option ${v==='Department Head'?'selected':''}>Department Head</option><option ${v==='General Secretary'?'selected':''}>General Secretary</option></select>`;
+      else td.innerHTML=`<input type="${i===0?'date':'text'}" value="${v}">`;
+      tr.appendChild(td);
+    });
+    const tdAction=document.createElement('td'); tdAction.innerHTML='<button onclick="removeRow(this)">🗑</button>'; tr.appendChild(tdAction);
+    tbody.appendChild(tr);
+  });
+}
+
+loadTable('hr');
+</script>
+
+</body>
+</html>
